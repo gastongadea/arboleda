@@ -103,6 +103,19 @@ function getTodayGMT3(): string {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" });
 }
 
+/** Centenario: 2 de octubre de 2028, medianoche en Argentina (GMT-3). */
+const CENTENARIO_TARGET = new Date("2028-10-02T00:00:00-03:00");
+
+function getCountdownToCentenario(now = new Date()): { days: number; hours: number; minutes: number } | null {
+  const diff = CENTENARIO_TARGET.getTime() - now.getTime();
+  if (diff <= 0) return null;
+  const totalMinutes = Math.floor(diff / 60_000);
+  const days = Math.floor(totalMinutes / (24 * 60));
+  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+  const minutes = totalMinutes % 60;
+  return { days, hours, minutes };
+}
+
 function formatDate(s: string): string {
   if (!s) return "";
   const d = new Date(s + "T12:00:00");
@@ -244,10 +257,18 @@ export default function Home() {
   });
   const [sectionOrder, setSectionOrder] = useState<SectionId[]>(() => [...SECTION_IDS]);
   const [draggingSectionId, setDraggingSectionId] = useState<SectionId | null>(null);
+  const [centenario, setCentenario] = useState<{ days: number; hours: number; minutes: number } | null>(null);
 
   useEffect(() => {
     setSectionVisibility(loadSectionVisibility());
     setSectionOrder(loadSectionOrder());
+  }, []);
+
+  useEffect(() => {
+    const tick = () => setCentenario(getCountdownToCentenario());
+    tick();
+    const id = setInterval(tick, 30_000);
+    return () => clearInterval(id);
   }, []);
 
   const persistSectionOrder = (next: SectionId[]) => {
@@ -295,6 +316,35 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen">
+      {/* Contador Camino al Centenario */}
+      {centenario && (
+        <div className="fixed left-4 top-4 z-20 rounded-lg bg-black/35 px-3 py-2 backdrop-blur-sm">
+          <p className="text-center text-xs font-semibold tracking-wide text-green-300 sm:text-sm">
+            Camino al Centenario
+          </p>
+          <div className="mt-1.5 flex items-start justify-center gap-3 tabular-nums">
+            <div className="flex min-w-[2.5rem] flex-col items-center">
+              <span className="text-base font-semibold leading-none text-white sm:text-lg">
+                {centenario.days}
+              </span>
+              <span className="mt-1 text-[10px] tracking-wide text-slate-400">días</span>
+            </div>
+            <div className="flex min-w-[2.25rem] flex-col items-center">
+              <span className="text-base font-semibold leading-none text-white sm:text-lg">
+                {String(centenario.hours).padStart(2, "0")}
+              </span>
+              <span className="mt-1 text-[10px] tracking-wide text-slate-400">horas</span>
+            </div>
+            <div className="flex min-w-[2.25rem] flex-col items-center">
+              <span className="text-base font-semibold leading-none text-white sm:text-lg">
+                {String(centenario.minutes).padStart(2, "0")}
+              </span>
+              <span className="mt-1 text-[10px] tracking-wide text-slate-400">min</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Botón Configuración */}
       <button
         type="button"
