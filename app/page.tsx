@@ -316,35 +316,6 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen">
-      {/* Contador Camino al Centenario */}
-      {centenario && (
-        <div className="fixed left-4 top-4 z-20 rounded-lg bg-black/35 px-3 py-2 backdrop-blur-sm">
-          <p className="text-center text-xs font-semibold tracking-wide text-green-300 sm:text-sm">
-            Camino al Centenario
-          </p>
-          <div className="mt-1.5 flex items-start justify-center gap-3 tabular-nums">
-            <div className="flex min-w-[2.5rem] flex-col items-center">
-              <span className="text-base font-semibold leading-none text-white sm:text-lg">
-                {centenario.days}
-              </span>
-              <span className="mt-1 text-[10px] tracking-wide text-slate-400">días</span>
-            </div>
-            <div className="flex min-w-[2.25rem] flex-col items-center">
-              <span className="text-base font-semibold leading-none text-white sm:text-lg">
-                {String(centenario.hours).padStart(2, "0")}
-              </span>
-              <span className="mt-1 text-[10px] tracking-wide text-slate-400">horas</span>
-            </div>
-            <div className="flex min-w-[2.25rem] flex-col items-center">
-              <span className="text-base font-semibold leading-none text-white sm:text-lg">
-                {String(centenario.minutes).padStart(2, "0")}
-              </span>
-              <span className="mt-1 text-[10px] tracking-wide text-slate-400">min</span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Botón Configuración */}
       <button
         type="button"
@@ -505,11 +476,38 @@ export default function Home() {
       </div>
 
       <div className="relative mx-auto max-w-4xl px-4 py-8 sm:py-12">
-        <header className="mb-10 text-center">
+        <header className="mb-6 text-center">
           <h1 className="text-4xl font-bold tracking-tight text-white drop-shadow-lg sm:text-5xl">
             Arboleda
           </h1>
-          <p className="mt-2 text-lg text-slate-300">Actividades y retiros</p>
+          {centenario && (
+            <div className="mt-4 flex flex-col items-center">
+              <p className="text-center text-sm font-semibold tracking-wide text-green-300">
+                Camino al Centenario
+              </p>
+              <div className="mt-2 flex items-start justify-center gap-4 tabular-nums sm:gap-6">
+                <div className="flex min-w-[2.75rem] flex-col items-center">
+                  <span className="text-xl font-semibold leading-none text-white sm:text-2xl">
+                    {centenario.days}
+                  </span>
+                  <span className="mt-1.5 text-xs tracking-wide text-slate-400">días</span>
+                </div>
+                <div className="flex min-w-[2.5rem] flex-col items-center">
+                  <span className="text-xl font-semibold leading-none text-white sm:text-2xl">
+                    {String(centenario.hours).padStart(2, "0")}
+                  </span>
+                  <span className="mt-1.5 text-xs tracking-wide text-slate-400">horas</span>
+                </div>
+                <div className="flex min-w-[2.5rem] flex-col items-center">
+                  <span className="text-xl font-semibold leading-none text-white sm:text-2xl">
+                    {String(centenario.minutes).padStart(2, "0")}
+                  </span>
+                  <span className="mt-1.5 text-xs tracking-wide text-slate-400">min</span>
+                </div>
+              </div>
+            </div>
+          )}
+          <p className="mt-4 text-lg text-slate-300">Actividades y retiros</p>
         </header>
 
         {loading && (
