@@ -287,17 +287,17 @@ function parseDate(s: string | number): Date | null {
 type RetiroItem = { fecha: string; lugar: string };
 
 /**
- * Hoja "rt": A = Lugar, B a L = meses (febrero a diciembre).
- * Filas 2 a 8 = datos; cada celda en B-L es una fecha completa (ej. "5/2/2026", "9/3/2026").
- * Celdas vacías = no hay retiro en ese mes para esa fila.
+ * Hoja "rt": A = Lugar, B a M = meses (enero a diciembre).
+ * Cada celda en B-M es una fecha completa (ej. "4/1/27", "8/2/2027").
+ * Celdas o filas sin fecha no se muestran.
  */
 async function getRetirosMensuales(): Promise<RetiroItem[]> {
-  const rows = await getSheetValues("rt!A:L");
+  const rows = await getSheetValues("rt!A:M");
   const items: RetiroItem[] = [];
   for (let r = 1; r < rows.length; r++) {
     const row = rows[r] ?? [];
     const lugar = (row[0] ?? "").trim();
-    for (let c = 1; c <= 11; c++) {
+    for (let c = 1; c < row.length; c++) {
       const raw = row[c];
       const cell = raw != null ? String(raw).trim() : "";
       if (!cell) continue;
@@ -371,9 +371,11 @@ export async function GET() {
     const { today, end, year: yearGMT3 } = getTodayAndEndGMT3();
 
     crtCv = crtCv.filter((row) => {
+      const empieza = (row.empieza ?? row.fecha_de_inicio ?? row.fecha_inicio ?? "").trim();
       const fin = (row.termina ?? row.fecha_de_fin ?? row.fecha_fin ?? "").trim();
-      if (!fin) return true;
-      const d = parseDate(fin);
+      if (!empieza && !fin) return false;
+      const fechaLimite = fin || empieza;
+      const d = parseDate(fechaLimite);
       if (!d) return true;
       return d.toISOString().slice(0, 10) >= today;
     });

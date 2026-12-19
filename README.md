@@ -163,7 +163,7 @@ Los nombres de las **pestañas** deben coincidir exactamente con los que usa la 
 
 | Hoja       | Contenido |
 |------------|-----------|
-| **rt**     | Retiros mensuales: columna A = Lugar, B a L = meses (febrero a diciembre). Cada fila = retiros de cada mes. La app muestra los retiros del mes actual o del próximo. |
+| **rt**     | Retiros mensuales: columna A = Lugar, B a M = meses (enero a diciembre). Cada fila = retiros de cada mes. Las filas o celdas sin fecha no se muestran. La app muestra los retiros del mes actual o del próximo. |
 | **crt-cv** | Actividades: Actividad, Lugar, Empieza (C), Termina (D), Sacerdote, Director, Inscripción (G). |
 | **ces**    | Círculos de estudio: Lugar, día, hora, encargado. |
 | **Cumples**| Dos columnas: A = Full Name, B = Nacimiento. La app muestra cumpleaños en los **próximos 30 días**. |
