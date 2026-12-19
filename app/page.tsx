@@ -17,35 +17,8 @@ const SECTION_LABELS: Record<SectionId, string> = {
   iniciativas: "Iniciativas",
 };
 
-const VISIBILITY_KEY = "arboleda-section-visibility";
-const ORDER_KEY = "arboleda-section-order";
-
 function isSectionId(s: string): s is SectionId {
   return (SECTION_IDS as readonly string[]).includes(s);
-}
-
-function loadSectionOrder(): SectionId[] {
-  if (typeof window === "undefined") return [...SECTION_IDS];
-  try {
-    const raw = localStorage.getItem(ORDER_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as unknown;
-      if (!Array.isArray(parsed)) return [...SECTION_IDS];
-      const seen = new Set<string>();
-      const ordered: SectionId[] = [];
-      for (const item of parsed) {
-        if (typeof item === "string" && isSectionId(item) && !seen.has(item)) {
-          ordered.push(item);
-          seen.add(item);
-        }
-      }
-      for (const id of SECTION_IDS) {
-        if (!seen.has(id)) ordered.push(id);
-      }
-      return ordered;
-    }
-  } catch {}
-  return [...SECTION_IDS];
 }
 
 const DEFAULT_VISIBILITY: Record<SectionId, boolean> = {
@@ -58,16 +31,31 @@ const DEFAULT_VISIBILITY: Record<SectionId, boolean> = {
   iniciativas: true,
 };
 
-function loadSectionVisibility(): Record<SectionId, boolean> {
-  if (typeof window === "undefined") return DEFAULT_VISIBILITY;
-  try {
-    const raw = localStorage.getItem(VISIBILITY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Record<SectionId, boolean>>;
-      return { ...DEFAULT_VISIBILITY, ...parsed };
+function normalizeSectionOrder(raw: unknown): SectionId[] {
+  const seen = new Set<string>();
+  const ordered: SectionId[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && isSectionId(item) && !seen.has(item)) {
+        ordered.push(item);
+        seen.add(item);
+      }
     }
-  } catch {}
-  return DEFAULT_VISIBILITY;
+  }
+  for (const id of SECTION_IDS) {
+    if (!seen.has(id)) ordered.push(id);
+  }
+  return ordered;
+}
+
+function normalizeSectionVisibility(raw: unknown): Record<SectionId, boolean> {
+  const next = { ...DEFAULT_VISIBILITY };
+  if (!raw || typeof raw !== "object") return next;
+  const obj = raw as Partial<Record<SectionId, boolean>>;
+  for (const id of SECTION_IDS) {
+    if (typeof obj[id] === "boolean") next[id] = obj[id] as boolean;
+  }
+  return next;
 }
 
 type MisasPorDia = {
@@ -96,6 +84,8 @@ type SheetData = {
   misasCampus?: MisasPorDia[];
   recursos?: Record<string, string>[];
   iniciativas?: IniciativaItem[];
+  sectionOrder?: SectionId[];
+  sectionVisibility?: Record<SectionId, boolean>;
 };
 
 /** Fecha de hoy en GMT-3 (Argentina) para que "hoy" no cambie a las 21h por UTC. */
@@ -258,11 +248,8 @@ export default function Home() {
   const [sectionOrder, setSectionOrder] = useState<SectionId[]>(() => [...SECTION_IDS]);
   const [draggingSectionId, setDraggingSectionId] = useState<SectionId | null>(null);
   const [centenario, setCentenario] = useState<{ days: number; hours: number; minutes: number } | null>(null);
-
-  useEffect(() => {
-    setSectionVisibility(loadSectionVisibility());
-    setSectionOrder(loadSectionOrder());
-  }, []);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [configSaveStatus, setConfigSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => {
     const tick = () => setCentenario(getCountdownToCentenario());
@@ -271,26 +258,56 @@ export default function Home() {
     return () => clearInterval(id);
   }, []);
 
+  const applySheetConfig = (sheet: SheetData) => {
+    setSectionOrder(normalizeSectionOrder(sheet.sectionOrder));
+    setSectionVisibility(normalizeSectionVisibility(sheet.sectionVisibility));
+  };
+
+  const saveGlobalConfig = async (order: SectionId[], visibility: Record<SectionId, boolean>) => {
+    if (!adminPassword) return;
+    setConfigSaveStatus("saving");
+    try {
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: adminPassword,
+          sectionOrder: order,
+          sectionVisibility: visibility,
+        }),
+      });
+      if (!res.ok) throw new Error("No se pudo guardar");
+      const saved = (await res.json()) as {
+        sectionOrder?: SectionId[];
+        sectionVisibility?: Record<SectionId, boolean>;
+      };
+      setSectionOrder(normalizeSectionOrder(saved.sectionOrder ?? order));
+      setSectionVisibility(normalizeSectionVisibility(saved.sectionVisibility ?? visibility));
+      setConfigSaveStatus("saved");
+    } catch {
+      setConfigSaveStatus("error");
+    }
+  };
+
   const persistSectionOrder = (next: SectionId[]) => {
     setSectionOrder(next);
-    try {
-      localStorage.setItem(ORDER_KEY, JSON.stringify(next));
-    } catch {}
+    void saveGlobalConfig(next, sectionVisibility);
   };
 
   const setSectionVisible = (id: SectionId, visible: boolean) => {
     const next = { ...sectionVisibility, [id]: visible };
     setSectionVisibility(next);
-    try {
-      localStorage.setItem(VISIBILITY_KEY, JSON.stringify(next));
-    } catch {}
+    void saveGlobalConfig(sectionOrder, next);
   };
 
   const refresh = () => {
     setLoading(true);
     setError(null);
     loadData()
-      .then(setData)
+      .then((sheet) => {
+        setData(sheet);
+        applySheetConfig(sheet);
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   };
@@ -307,8 +324,10 @@ export default function Home() {
     e.preventDefault();
     setConfigError("");
     if (configPassword.trim() === CONFIG_PASSWORD) {
+      setAdminPassword(configPassword.trim());
       setConfigUnlocked(true);
       setConfigPassword("");
+      setConfigSaveStatus("idle");
     } else {
       setConfigError("Clave incorrecta");
     }
@@ -324,6 +343,8 @@ export default function Home() {
           setConfigUnlocked(false);
           setConfigError("");
           setConfigPassword("");
+          setAdminPassword("");
+          setConfigSaveStatus("idle");
         }}
         className="fixed right-4 top-4 z-20 rounded-full bg-white/10 p-2.5 text-slate-300 transition hover:bg-white/20 hover:text-white"
         title="Configuración"
@@ -368,7 +389,7 @@ export default function Home() {
                 <div>
                   <p className="mb-2 text-sm text-slate-400">Orden y visibilidad</p>
                   <p className="mb-3 text-xs text-slate-500">
-                    Arrastra el ícono ⋮⋮ para cambiar el orden en la página. El orden se guarda en este dispositivo.
+                    Arrastra el ícono ⋮⋮ para cambiar el orden en la página. El orden y la visibilidad se aplican para todos.
                   </p>
                   <ul className="space-y-2">
                     {sectionOrder.map((id) => (
@@ -448,6 +469,17 @@ export default function Home() {
                 >
                   Actualizar datos (refresh)
                 </button>
+                {configSaveStatus === "saving" && (
+                  <p className="text-xs text-slate-400">Guardando configuración para todos…</p>
+                )}
+                {configSaveStatus === "saved" && (
+                  <p className="text-xs text-green-400">Configuración guardada para todos.</p>
+                )}
+                {configSaveStatus === "error" && (
+                  <p className="text-xs text-red-400">
+                    No se pudo guardar. Revisa que la cuenta de servicio tenga permiso de Editor.
+                  </p>
+                )}
                 <p className="text-xs text-slate-500">
                   Los datos se recargan desde la planilla cada vez que entras o usas este botón.
                 </p>

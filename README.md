@@ -104,6 +104,8 @@ Si quieres que la app cuente cuántas veces se entra a la página:
 
 El número de ingresos se muestra en **Configuración** (icono de rueda) tras introducir la clave de acceso.
 
+El orden y la visibilidad de las secciones también se guardan en la planilla, en la hoja **config**. Así, lo que cambies en el panel de administración se aplica para todos. La app crea esa hoja sola la primera vez que guardas. La cuenta de servicio necesita permiso **Editor**.
+
 ## 4. Imagen de fondo
 
 Copia tu imagen **`arboleda.png`** en la carpeta **`public`** del proyecto (`public/arboleda.png`). Si no está, la web sigue funcionando con el degradado.
@@ -119,7 +121,7 @@ npm run dev
 
 Abre [http://localhost:3000](http://localhost:3000). Para que carguen los datos, necesitas tener configurado `GOOGLE_SERVICE_ACCOUNT_JSON` en `.env.local` y haber compartido la planilla con el email de la cuenta de servicio.
 
-Los datos se leen de la planilla **en cada carga** (sin caché), así que los cambios en la hoja se ven al recargar la página o al usar **Configuración** → **Actualizar datos**. El icono de rueda (arriba a la derecha) abre Configuración; la clave por defecto está en el código (`CONFIG_PASSWORD` en `app/page.tsx`) y permite ver el contador de ingresos y el botón de refresh.
+Los datos se leen de la planilla **en cada carga** (sin caché), así que los cambios en la hoja se ven al recargar la página o al usar **Configuración** → **Actualizar datos**. El icono de rueda (arriba a la derecha) abre Configuración; la clave por defecto está en el código (`CONFIG_PASSWORD` en `app/page.tsx`) y permite ver el contador de ingresos, cambiar el orden y la visibilidad de las secciones para todos, y usar el botón de refresh.
 
 ---
 
@@ -167,6 +169,7 @@ Los nombres de las **pestañas** deben coincidir exactamente con los que usa la 
 | **crt-cv** | Actividades: Actividad, Lugar, Empieza (C), Termina (D), Sacerdote, Director, Inscripción (G). |
 | **ces**    | Círculos de estudio: Lugar, día, hora, encargado. |
 | **Cumples**| Dos columnas: A = Full Name, B = Nacimiento. La app muestra cumpleaños en los **próximos 30 días**. |
+| **config** | Orden y visibilidad de las secciones. La app la crea y actualiza desde Configuración. |
 
 ---
 

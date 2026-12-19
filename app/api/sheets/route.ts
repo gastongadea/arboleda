@@ -1,5 +1,6 @@
 import { google } from "googleapis";
 import { NextResponse } from "next/server";
+import { getSectionConfig } from "@/lib/sectionConfig";
 
 export const dynamic = "force-dynamic";
 
@@ -338,13 +339,14 @@ export async function GET() {
   }
 
   try {
-    const [retiros, crtCvRows, cesRows, cumpleanosRows, recursosRows, iniciativasRows] = await Promise.all([
+    const [retiros, crtCvRows, cesRows, cumpleanosRows, recursosRows, iniciativasRows, sectionConfig] = await Promise.all([
       getRetirosMensuales(),
       getSheetValues("crt-cv!A:Z"),
       getSheetValues("ces!A:Z"),
       getSheetValues("Cumples!A:B"),
       getSheetValues("Recursos!A:Z").catch(() => getSheetValues("recursos!A:Z").catch(() => [[] as string[]])),
       getSheetValues("Iniciativas!A:Z").catch(() => getSheetValues("iniciativas!A:Z").catch(() => [[] as string[]])),
+      getSectionConfig(),
     ]);
 
     let crtCv = rowsToObjects(crtCvRows);
@@ -444,6 +446,8 @@ export async function GET() {
       otrasFechasLink: otrasFechasLink || undefined,
       recursos,
       iniciativas,
+      sectionOrder: sectionConfig.sectionOrder,
+      sectionVisibility: sectionConfig.sectionVisibility,
     });
   } catch (e) {
     console.error(e);
